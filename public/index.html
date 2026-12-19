@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ULTIMATE ARENA</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--r:#ff3b1f;--o:#ff9d1f}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#fff;font-family:Impact,'Arial Narrow',sans-serif;overflow:hidden}
+#app{height:100%;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;aspect-ratio:16/9;width:min(100vw,177.78vh)}
+canvas{width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;background:radial-gradient(circle at 50% 35%,rgba(90,14,0,.6),rgba(0,0,0,.93))}
+.ov[hidden]{display:none}
+h1{margin:0 0 2vh;font-size:9vh;letter-spacing:.06em;line-height:1;background:linear-gradient(#fff 10%,var(--o) 50%,var(--r));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,80,20,.55))}
+button.b{font:inherit;font-size:3.2vh;letter-spacing:.1em;padding:1vh 0;width:38vh;color:#fff;background:linear-gradient(90deg,#2c0904,#6a1607);border:2px solid var(--o);cursor:pointer;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}
+button.b:hover:not(:disabled){background:linear-gradient(90deg,var(--r),var(--o));color:#150500}
+button.b:disabled{opacity:.35;cursor:not-allowed}
+.note{font-family:Arial,sans-serif;font-size:1.9vh;color:#c9a99a;text-align:center;max-width:70vh;line-height:1.4}
+#lob{flex-direction:row;gap:5vh}#lob>div{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+#qr{width:34vh;height:34vh;background:#fff;padding:1vh;border-radius:6px}
+#rc{font-size:9vh;letter-spacing:.25em;color:var(--o)}
+.sl{font-size:3vh;letter-spacing:.08em;padding:1vh 2vh;border-left:6px solid #555;background:#150d0c;width:40vh}
+.sl.on{border-color:#3dff7a}.sl.off{border-color:var(--r)}
+#url{font-family:Arial,sans-serif;font-size:1.8vh;color:#9bb;word-break:break-all;max-width:40vh;text-align:center}
+</style></head><body><div id="app"><div id="stage">
+<canvas id="c" width="1280" height="720"></canvas>
+<div class="ov" id="menu"><h1>ULTIMATE ARENA</h1>
+ <button class="b" id="m-pvp">PLAY 1V1</button><button class="b" id="m-ai">PLAY AGAINST AI</button>
+ <button class="b" id="m-tr">TRAINING</button><button class="b" id="m-aa">AI VS AI</button>
+ <div class="note">1V1: each player scans the QR code with a phone. AI and training: keyboard — move WASD, punches J K, kicks U I, block L, throw O, special P, super H.</div></div>
+<div class="ov" id="lob" hidden>
+ <div><div style="font-size:3.4vh;letter-spacing:.1em">SCAN WITH YOUR PHONE</div><img id="qr" alt="QR code"><div class="note">Backup: open the address below, or enter the room code on the phone</div><div id="rc">----</div><div id="url"></div></div>
+ <div><div class="sl off" id="s0">PLAYER 1</div><div class="sl off" id="s1">PLAYER 2</div>
+ <button class="b" id="start" disabled>START FIGHT</button><button class="b" id="lback">BACK</button>
+ <div class="note">Phones must be on the same Wi-Fi as this PC. Use landscape.</div></div></div>
+<div class="ov" id="end" hidden><h1 id="et">—</h1><button class="b" id="rm">REMATCH</button><button class="b" id="mm">MAIN MENU</button></div>
+</div></div>
+<script src="/socket.io/socket.io.js"></script><script src="engine.js"></script><script src="client.js"></script></body></html>

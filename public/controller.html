@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Arena Controller</title>
+<style>
+:root{--c:#ff5a1f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0a0709;color:#fff;font-family:'Arial Black',Arial,sans-serif}
+#pad{display:none;grid-template-columns:1fr 1fr 1.15fr;gap:10px;height:100%;padding:8px 12px;align-items:center}
+body.in #pad{display:grid}
+#dpad{position:relative;height:min(78vh,100%);aspect-ratio:1;margin:auto;border-radius:50%;background:radial-gradient(#2a2226,#120e10);border:3px solid var(--c)}
+.dk{position:absolute;width:34%;height:34%;display:flex;align-items:center;justify-content:center;font-size:5vh;color:var(--c);border-radius:14px}
+.dk.on{background:var(--c);color:#000}
+#u{top:3%;left:33%}#d{bottom:3%;left:33%}#l{left:3%;top:33%}#r{right:3%;top:33%}
+#mid{display:flex;flex-direction:column;gap:8px;align-items:stretch;height:100%;justify-content:center}
+#who{font-size:7vh;line-height:1;color:var(--c);text-align:center}
+#fn{font-size:3.2vh;text-align:center;letter-spacing:.1em}
+#st{font-size:2.2vh;text-align:center;color:#9a9;min-height:2.6vh}
+#sm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.k{display:flex;align-items:center;justify-content:center;text-align:center;border:3px solid var(--c);border-radius:16px;background:#1a1316;color:#fff;font-size:2.6vh;line-height:1.05}
+.k.on{background:var(--c);color:#000;transform:scale(.95)}
+#sm .k{height:15vh}
+#big{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center;height:92%}
+#big .k{border-radius:50%;aspect-ratio:1;font-size:2.7vh;width:100%;max-height:36vh;margin:auto}
+.p{border-color:#ffb02e}.f{border-color:#5ec8ff}
+#join{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#0a0709;z-index:5;padding:20px;text-align:center}
+body.in #join{display:none}
+#join input{touch-action:auto;-webkit-user-select:text;user-select:text;font:inherit;font-size:34px;text-align:center;width:9ch;text-transform:uppercase;padding:8px;background:#1a1316;color:#fff;border:3px solid var(--c);border-radius:12px}
+#join button{font:inherit;font-size:22px;padding:12px 36px;background:var(--c);border:0;border-radius:12px;color:#000}
+#err{color:#ff7a6a;min-height:1.4em}
+#rot{display:none;position:fixed;inset:0;z-index:9;background:#0a0709;align-items:center;justify-content:center;text-align:center;font-size:24px;padding:30px}
+@media (orientation:portrait){body.in #rot{display:flex}}
+</style></head><body>
+<div id="join"><div style="font-size:30px">ULTIMATE ARENA</div><div>Enter the 4-letter room code shown on the PC</div>
+<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters"><button id="go">JOIN</button><div id="err"></div></div>
+<div id="rot">Turn your phone sideways (landscape)</div>
+<div id="pad">
+ <div id="dpad"><div class="dk" id="u">▲</div><div class="dk" id="d">▼</div><div class="dk" id="l">◀</div><div class="dk" id="r">▶</div></div>
+ <div id="mid"><div id="who">P?</div><div id="fn">&nbsp;</div><div id="st"></div>
+  <div id="sm"><div class="k" data-k="blk">BLOCK</div><div class="k" data-k="thr">THROW</div><div class="k" data-k="spc">SPECIAL</div><div class="k" data-k="sup">SUPER</div></div></div>
+ <div id="big"><div class="k p" data-k="fp">FRONT<br>PUNCH</div><div class="k p" data-k="bp">BACK<br>PUNCH</div><div class="k f" data-k="fk">FRONT<br>KICK</div><div class="k f" data-k="bk">BACK<br>KICK</div></div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const BIT={u:1,d:2,l:4,r:8,fp:16,bp:32,fk:64,bk:128,blk:256,thr:512,spc:1024,sup:2048};
+const $=id=>document.getElementById(id), sock=io();
+let room=(new URLSearchParams(location.search).get('room')||'').toUpperCase(), mask=0, me=null;
+function join(code){
+  room=code.toUpperCase().trim(); if(room.length!==4){$('err').textContent='Code has 4 letters';return}
+  sock.emit('pad:join',{room,token:localStorage.getItem('ua-'+room)||''},r=>{
+    if(!r.ok){$('err').textContent=r.err;document.body.classList.remove('in');return}
+    localStorage.setItem('ua-'+room,r.token); me=r.p; $('err').textContent='';
+    document.body.classList.add('in'); $('who').textContent='PLAYER '+(me+1); $('st').textContent='CONNECTED';
+    if(r.name)$('fn').textContent=r.name;
+    document.documentElement.style.setProperty('--c',me?'#2fb8ff':'#ff5a1f');
+  });
+}
+sock.on('connect',()=>{ if(room)join(room); });
+sock.on('disconnect',()=>{mask=0;paint();$('st').textContent='RECONNECTING…'});
+sock.on('info',d=>{$('fn').textContent=d.name});
+sock.on('rumble',d=>navigator.vibrate&&navigator.vibrate(d.ms));
+sock.on('closed',()=>{document.body.classList.remove('in');$('err').textContent='Host ended the match';room=''});
+$('go').onclick=()=>join($('code').value);
+function paint(){
+  document.querySelectorAll('[data-k]').forEach(e=>e.classList.toggle('on',!!(mask&BIT[e.dataset.k])));
+  for(const k of 'udlr')$(k).classList.toggle('on',!!(mask&BIT[k]));
+}
+function calc(e){
+  let m=0; const dp=$('dpad').getBoundingClientRect(), pad=24;
+  for(const t of e.touches){
+    if(t.clientX>dp.left-pad&&t.clientX<dp.right+pad&&t.clientY>dp.top-pad&&t.clientY<dp.bottom+pad){
+      const dx=(t.clientX-dp.left-dp.width/2)/(dp.width/2), dy=(t.clientY-dp.top-dp.height/2)/(dp.height/2);
+      if(dx<-.3)m|=4; if(dx>.3)m|=8; if(dy<-.3)m|=1; if(dy>.3)m|=2; continue;
+    }
+    const el=document.elementFromPoint(t.clientX,t.clientY), b=el&&el.closest('[data-k]'); if(b)m|=BIT[b.dataset.k];
+  }
+  if(m===mask)return;
+  const fresh=m&~mask; mask=m; sock.emit('pad:input',m); paint();
+  if(fresh&&navigator.vibrate)navigator.vibrate(12);
+}
+['touchstart','touchmove','touchend','touchcancel'].forEach(n=>addEventListener(n,e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='BUTTON')return; e.preventDefault(); calc(e);
+},{passive:false}));
+addEventListener('contextmenu',e=>e.preventDefault());
+</script></body></html>
